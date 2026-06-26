@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kaizen Challenge Full-Auto v4.2</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght=400;600;800&family=Padauk:wght=400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --kahoot-purple: #46178f;
+            --kahoot-blue: #1368ce;
+            --kahoot-green: #26890c;
+            --kahoot-red: #e21b3c;
+            --kahoot-yellow: #d89e00;
+        }
+        body {
+            font-family: 'Kanit', 'Padauk', sans-serif;
+            background-color: var(--kahoot-purple);
+            color: white;
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .game-card {
+            width: 100%;
+            max-width: 750px;
+            background: white;
+            color: #333;
+            border-radius: 20px;
+            padding: 30px 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-align: center;
+            box-sizing: border-box;
+            position: relative;
+        }
+        .screen { display: none; }
+        .active { display: block; }
+        h1 { color: var(--kahoot-purple); font-size: 2rem; margin-top: 0; font-weight: 800; }
+        .myanmar-txt { display: block; color: #666; font-size: 1.05rem; font-weight: 400; margin-top: 5px; line-height: 1.5; }
+        input[type="text"] {
+            width: 100%; padding: 15px; font-size: 1.2rem; border: 2px solid #ccc; border-radius: 10px; margin: 15px 0; box-sizing: border-box; text-align: center;
+        }
+        .kahoot-btn {
+            background-color: var(--kahoot-blue); color: white; border: none; padding: 15px 30px; font-size: 1.3rem; font-weight: bold; border-radius: 10px; cursor: pointer; box-shadow: 0 4px 0 #0b4da1; width: 100%; transition: transform 0.1s; margin-bottom: 12px;
+        }
+        .kahoot-btn:active { transform: translateY(4px); box-shadow: none; }
+        .admin-btn { background-color: var(--kahoot-red); box-shadow: 0 4px 0 #a01228; }
+        .q-header { font-size: 1.1rem; color: #888; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+        .q-text { font-size: 1.5rem; font-weight: bold; margin: 15px 0 25px 0; background: #f0f2f5; padding: 20px; border-radius: 15px; }
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .opt-btn {
+            border: none; color: white; padding: 20px; font-size: 1.3rem; font-weight: bold; border-radius: 12px; cursor: pointer; text-align: left; position: relative; box-shadow: 0 5px 0 rgba(0,0,0,0.2);
+        }
+        .opt-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.2); }
+        .opt-kai { background-color: var(--kahoot-green); }
+        .opt-zen { background-color: var(--kahoot-blue); }
+        .opt-both { background-color: var(--kahoot-yellow); }
+        .opt-btn .myanmar-txt { color: #fff; opacity: 0.95; }
+        .feedback-box { margin-top: 20px; padding: 15px; border-radius: 12px; font-size: 1.1rem; display: none; text-align: left;}
+        .fb-correct { background-color: #d1e7dd; color: #0f5132; border: 2px solid #a3cfbb; }
+        .feedback-box strong { display: block; margin-bottom: 5px; }
+        .podium-container { display: flex; justify-content: center; align-items: flex-end; margin: 30px 0; height: 200px; }
+        .podium { width: 30%; margin: 0 5px; position: relative; border-radius: 10px 10px 0 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; color: white; padding-bottom: 10px;}
+        .p-1 { background: linear-gradient(to top, #d4af37, #fff176); height: 100%; color: #333; }
+        .p-2 { background: linear-gradient(to top, #9e9e9e, #e0e0e0); height: 75%; color: #333; }
+        .p-3 { background: linear-gradient(to top, #cd7f32, #ffb74d); height: 55%; color: #333; }
+        .p-name { font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 90%; font-size: 0.9rem;}
+        .p-score { font-size: 0.8rem; opacity: 0.9; }
+        .p-rank { font-size: 2.5rem; font-weight: 800; }
+        .leaderboard-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .leaderboard-table th, .leaderboard-table td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+        .leaderboard-table th { background: #f0f2f5; }
+        .waiting-status { font-size: 1.3rem; font-weight: bold; color: var(--kahoot-purple); animation: blink 1.5s infinite; }
+        @keyframes blink { 0% {opacity: 0.4;} 50% {opacity: 1;} 100% {opacity: 0.4;} }
+        
+        .timer-badge {
+            background: var(--kahoot-red); color: white; border-radius: 50%; width: 45px; height: 45px; display: flex; justify-content: center; align-items: center; font-size: 1.3rem; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .response-counter { font-size: 1rem; color: #555; margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="game-card">
+    <!-- หน้าที่ 1: ลงทะเบียนผู้เล่น (ถอด QR Code ออกทั้งหมดตามบรีฟ) -->
+    <div id="start-screen" class="screen active">
+        <h1>KAIZEN CHALLENGE</h1>
+        <p class="myanmar-txt" style="font-size:1.3rem; color:var(--kahoot-purple); font-weight:600; margin-bottom: 25px;">ကိုင်ဇင် စိန်ခေါ်မှုဂိမ်း</p>
+        
+        <div style="margin: 20px 0;">
+            <input type="text" id="player-name" placeholder="ใส่ชื่อของคุณ / သင့်နာမည်ထည့်ပါ">
+        </div>
+        <button class="kahoot-btn" onclick="joinGame()">JOIN GAME / เล่นเกม</button>
+        <button class="kahoot-btn admin-btn" onclick="beAdmin()">เปิดหน้าจอ แอดมิน (คุณมณี)</button>
+    </div>
+
+    <!-- หน้าที่ 2: หน้าจอรอแอดมินเปิดเกม -->
+    <div id="lobby-screen" class="screen">
+        <h2>ยินดีต้อนรับเข้าสู่ห้องแข่งขัน! 🎉</h2>
+        <p class="myanmar-txt" style="font-size:1.2rem;">ဂိမ်းခန်းထဲသို့ ကြိုဆိုပါသည်</p>
+        <p class="waiting-status" id="lobby-msg">รอแอดมินกดเริ่มเกมสักครู่...<br><span style="font-size:1rem; color:#666;">ဂိမ်းစတင်ရန် စောင့်ဆိုင်းနေပါသည်...</span></p>
+        <div style="font-weight: bold; margin-top: 20px;" id="player-count">ผู้เล่นในห้องตอนนี้: 0 คน</div>
+    </div>
+
+    <!-- หน้าที่ 3: แผงควบคุมสำหรับแอดมิน -->
+    <div id="admin-screen" class="screen">
+        <h2>👑 แผงควบคุมแอดมิน (คุณมณี)</h2>
+        
+        <div style="font-size: 1.3rem; margin: 15px 0; background: #eee; padding: 12px; border-radius: 10px; display:flex; justify-content:space-around; align-items:center;">
+            <div>สถานะ: <strong id="admin-status" style="color:var(--kahoot-red);">รอคนเข้าห้อง</strong></div>
+            <div id="admin-timer-show" class="timer-badge" style="display:none;">20</div>
+        </div>
+        <div id="admin-response-count" class="response-counter">ส่งคำตอบแล้ว: 0 / 0 คน</div>
+        
+        <button class="kahoot-btn" id="admin-main-btn" onclick="adminAction()" style="background-color: var(--kahoot-green); box-shadow: 0 4px 0 #185807; font-size:1.4rem; margin-top:15px;">START GAME (เริ่มเกม)</button>
+        <button class="kahoot-btn admin-btn" onclick="resetWholeGame()" style="background-color: #333; box-shadow: 0 4px 0 #111;">ล้างระบบ/เริ่มรอบใหม่</button>
+        <div style="margin-top:20px; font-weight:bold;">พนักงานที่เข้าร่วมแล้ว (<span id="admin-player-count">0</span> คน):</div>
+        <div id="admin-player-list" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:10px; max-height:150px; overflow-y:auto; border:1px solid #ddd; padding:10px; border-radius:10px;"></div>
+    </div>
+
+    <!-- หน้าที่ 4: หน้าโจทย์ (คนเล่น) -->
+    <div id="quiz-screen" class="screen">
+        <div class="q-header">
+            <span id="q-number">ข้อที่ 1 / 10</span>
+            <div id="quiz-timer" class="timer-badge">20</div>
+        </div>
+        <div class="q-text">
+            <span id="q-th">โจทย์ภาษาไทย</span>
+            <span class="myanmar-txt" id="q-mm">โจทย์ภาษาพม่า</span>
+        </div>
+        <div class="options-grid" id="options-box"></div>
+        <div id="feedback" class="feedback-box"></div>
+        <div id="player-response-count" class="response-counter">เพื่อนร่วมงานตอบแล้ว: 0 คน</div>
+        <p class="waiting-status" id="wait-next-msg" style="display:none; margin-top:20px;">ระบบจะข้ามข้อใหม่อัตโนมัติในไม่ช้า...<br><span style="font-size:1rem; color:#666;">မကြာမီ အလိုအလျောက် နောက်တစ်ဆင့်သို့ သွားပါမည်...</span></p>
+    </div>
+
+    <!-- หน้าที่ 5: หน้าสรุปคะแนน -->
+    <div id="leaderboard-screen" class="screen">
+        <h2 style="color:var(--kahoot-green); margin-bottom:0;">🏆 Top 3 Leaders 🏆</h2>
+        <p class="myanmar-txt" style="font-size:1.2rem; font-weight:600; margin-top:0;">ထိပ်တန်းအဆင့် ၃ ယောက်</p>
+        
+        <div class="podium-container">
+            <div class="podium p-2"><div class="p-name" id="podium-2-name">-</div><div class="p-score" id="podium-2-score">0 pts</div><div class="p-rank">2</div></div>
+            <div class="podium p-1"><div class="p-name" id="podium-1-name">-</div><div class="p-score" id="podium-1-score">0 pts</div><div class="p-rank">1</div></div>
+            <div class="podium p-3"><div class="p-name" id="podium-3-name">-</div><div class="p-score" id="podium-3-score">0 pts</div><div class="p-rank">3</div></div>
+        </div>
+
+        <div style="text-align:left; font-weight:bold; margin-top:20px;">อันดับทั้งหมด / အားလုံးသောအဆင့်များ:</div>
+        <div style="max-height: 200px; overflow-y: auto;">
+            <table class="leaderboard-table">
+                <thead><tr><th>No.</th><th>Name (နာမည်)</th><th>Score (ရမှတ်)</th></tr></thead>
+                <tbody id="full-leaderboard"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const audioLobby = new Audio("https://actions.google.com/sounds/v1/music/retro_arcade_loop.ogg");
+    const audioQuiz = new Audio("https://actions.google.com/sounds/v1/music/driving_ambience.ogg");
+    const audioCorrect = new Audio("https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg");
+    const audioIncorrect = new Audio("https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg");
+    const audioWin = new Audio("https://actions.google.com/sounds/v1/ambiences/outdoor_carnival_fair.ogg");
+
+    audioLobby.loop = true; audioQuiz.loop = true;
+    function stopAllSounds() { audioLobby.pause(); audioQuiz.pause(); audioWin.pause(); }
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+<script>
+const firebaseConfig = {
+    databaseURL: "https://kaizen-game-default-rtdb.asia-southeast1.firebasedatabase.app/" 
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const quizData = [
+    { th: "ช่างติดป้ายชื่อเครื่องมือทุกช่องเก็บ", mm: "စက်ပြင်ဆရာက ကိရိယာသိမ်းဆည်းသည့် အကွက်တိုင်းတွင် နာမည်ကတ်ပြား ကပ်ထားသည်။", ans: "A", exTh: "มีการเปลี่ยนแปลงวิธีจัดเก็บเครื่องมือ", exMm: "ကိရိယာ သိမ်းဆည်းသည့်ပုံစံကို ပြောင်းလဲမှု ပြုလုပ်ခြင်းဖြစ်သည်။" },
+    { th: "หลังติดป้ายชื่อเครื่องมือ ช่างหาเครื่องมือได้เร็วขึ้น", mm: "နာမည်ကတ်ပြား ကပ်ပြီးနောက် ကိရိယာကို ပိုမိုမြန်ဆန်စွာ ရှာဖွေတွေ့ရှိနိုင်သည်။", ans: "B", exTh: "เป็นผลลัพธ์ที่ดีขึ้นจากการเปลี่ยนแปลง", exMm: "ပြောင်းလဲမှုကြောင့် ရရှိလာသော ပိုမိုကောင်းမွန်သည့် ရလဒ်ဖြစ်သည်။" },
+    { th: "เพิ่มรถเข็นสำหรับขนชิ้นงานหนัก", mm: "လေးလံသော ပစ္စည်းများ သယ်ဆောင်ရန် လက်တွန်းလှည်း တိုးမြှင့်အသုံးပြုသည်။", ans: "A", exTh: "มีการปรับเปลี่ยนอุปกรณ์ช่วยทำงาน", exMm: "အလုပ်ကူညီပေးသည့် စက်ပစ္စည်းကို ပြောင်းလဲအသုံးပြုခြင်းဖြစ်သည်။" },
+    { th: "พนักงานยกของน้อยลง และปวดหลังลดลง", mm: "ဝန်ထမ်းများ အလေးအပင်မရခြင်း နည်းပါးသွားပြီး ခါးနာခြင်း သက်သာလာသည်။", ans: "B", exTh: "สุขภาพและความปลอดภัยดีขึ้น", exMm: "ကျန်းမာရေးနှင့် ဘေးအန္တရာယ်ကင်းရှင်းမှု ပိုမိုကောင်းမွန်လာခြင်းဖြစ်သည်။" },
+    { th: "ย้ายถังเศษโลหะมาไว้ใกล้เครื่องจักร", mm: "သံတိုသံစပုံးကို စက်အနီးသို့ ရွှေ့ပြောင်းထားရှိသည်။", ans: "A", exTh: "เปลี่ยนตำแหน่งการทำงาน", exMm: "အလုပ်လုပ်သည့်နေရာ အနေအထားကို ပြောင်းလဲခြင်းဖြစ်သည်။" },
+    { th: "พื้นรอบเครื่องสะอาดขึ้น เดินสะดวกขึ้น", mm: "စက်ပတ်ပတ်လည်ရှိ ကြမ်းပြင် ပိုမိုသန့်ရှင်းလာပြီး လမ်းလျှောက်ရ လွယ်ကူလာသည်။", ans: "B", exTh: "เป็นผลลัพธ์ที่ดีขึ้น", exMm: "ပိုမိုကောင်းမွန်လာသော ရလဒ်တစ်ခု ဖြစ်သည်။" },
+    { th: "ติดรูปตัวอย่างชิ้นงาน OK ไว้หน้าเครื่อง", mm: "အောင်မြင်သော ပစ္စည်းပုံစံနမူနာ (OK) ကို စက်ရှေ့တွင် ကပ်ထားသည်။", ans: "A", exTh: "เพิ่มวิธีช่วยตรวจสอบงาน", exMm: "အလုပ်စစ်ဆေးရန် ကူညီပေးသည့် နည်းလမ်းကို တိုးမြှင့်ခြင်းဖြစ်သည်။" },
+    { th: "จำนวนงาน NG ลดลง", mm: "ပျက်စီးသော ကုန်ပစ္စည်း (NG) အရေအတွက် လျော့နည်းသွားသည်။", ans: "B", exTh: "คุณภาพงานดีขึ้น", exMm: "အလုပ်အရည်အသွေး ပိုမိုကောင်းမွန်လာခြင်းဖြစ်သည်။" },
+    { th: "ช่างคิดไอเดียว่าจะทำชั้นวางเครื่องมือใหม่", mm: "စက်ပြင်ဆရာက ကိရိယာစင်အသစ်လုပ်ရန် အကြံရရှိသည်။", ans: "C", exTh: "ยังไม่ใช่ทั้ง Kai และ Zen (เป็นเพียงแนวคิด ยังไม่ได้ลงมือทำ)", exMm: "Kai ကော Zen ကော မဟုတ်သေးပါ (အတွေးသာရှိသေးပြီး လက်တွေ့မလုပ်ရသေးပါ)" },
+    { th: "รอบชิงรางวัล 🎁 'Kaizen จะเกิดขึ้นได้ ต้องมีอะไร?'", mm: "ဆုဂုဏ်ပြုပွဲ 🎁 'ကိုင်ဇင် (Kaizen) ဖြစ်လာဖို့ ဘာတွေလိုအပ်သလဲ?'", ans: "ABC", exTh: "Kaizen = เปลี่ยนแปลง (Kai) เพื่อให้ดีขึ้น (Zen) ต้องมีทั้งคู่", exMm: "Kaizen = ပြောင်းလဲခြင်း (Kai) ပိုမိုကောင်းမွန်လာစေရန် (Zen) နှစ်ခုစလုံးရှိရမည်" }
+];
+
+let score = 0; let playerName = ""; let currentQuestionIndex = -1; let isAdmin = false; let countdownInterval = null; let autoNextTimeout = null; let totalPlayersCount = 0; let hasAnswered = false;
+
+function joinGame() {
+    const nameInput = document.getElementById("player-name").value.trim();
+    if (!nameInput) { alert("กรอกชื่อก่อนครับ / นာမည်အရင်ထည့်ပါ"); return; }
+    playerName = nameInput;
+    changeScreen("lobby-screen");
+    audioLobby.play().catch(e => {});
+    db.ref('players/' + playerName).set({ name: playerName, score: 0, answeredQuestion: -1 });
+    listenToGameUpdates();
+}
+
+function beAdmin() {
+    isAdmin = true; changeScreen("admin-screen");
+    audioLobby.play().catch(e => {});
+    db.ref('gameState').set({ currentQuestion: -1, timerValue: 20, isTimeUp: false });
+
+    db.ref('players').on('value', (snapshot) => {
+        let players = snapshot.val() || {}; let list = Object.keys(players); totalPlayersCount = list.length;
+        document.getElementById("admin-player-count").innerText = totalPlayersCount;
+        document.getElementById("admin-player-list").innerHTML = list.map(p => `<span style="background:#46178f; color:white; padding:5px 10px; border-radius:15px; font-size:0.9rem;">${p}</span>`).join(' ');
+        checkAnswersCompletion();
+    });
+
+    db.ref('gameState/currentQuestion').on('value', (snapshot) => {
+        let qIndex = snapshot.val(); if (qIndex === null) return;
+        currentQuestionIndex = qIndex; updateAdminUI(qIndex);
+        clearTimeout(autoNextTimeout);
+        if(qIndex >= 0 && qIndex < quizData.length) { startAdminTimer(); } else { clearInterval(countdownInterval); document.getElementById("admin-timer-show").style.display = "none"; }
+    });
+}
+
+function startAdminTimer() {
+    clearInterval(countdownInterval); let timeLeft = 20; // ⏱️ นับถอยหลัง 20 วินาทีตามใจสั่ง
+    db.ref('gameState').update({ timerValue: timeLeft, isTimeUp: false });
+    document.getElementById("admin-timer-show").style.display = "flex"; document.getElementById("admin-timer-show").innerText = timeLeft;
+
+    countdownInterval = setInterval(() => {
+        timeLeft--; db.ref('gameState/timerValue').set(timeLeft); document.getElementById("admin-timer-show").innerText = timeLeft;
+        if (timeLeft <= 0) {
+            clearInterval(countdownInterval);
+            db.ref('gameState/isTimeUp').set(true);
+            autoNextTimeout = setTimeout(() => { adminAction(); }, 5000); // ดีดไปข้อต่อไปหลังโชว์เฉลย 5 วิ
+        }
+    }, 1000);
+}
+
+function checkAnswersCompletion() {
+    if (currentQuestionIndex < 0 || currentQuestionIndex >= quizData.length) return;
+    db.ref('gameState/isTimeUp').once('value', (timeUpSnap) => {
+        if (timeUpSnap.val() === true) return;
+
+        db.ref('players').once('value', (snapshot) => {
+            let players = snapshot.val() || {}; let responded = Object.values(players).filter(p => p.answeredQuestion === currentQuestionIndex).length;
+            document.getElementById("admin-response-count").innerText = `ส่งคำตอบแล้ว: ${responded} / ${totalPlayersCount} คน`;
+            
+            if (totalPlayersCount > 0 && responded === totalPlayersCount) {
+                clearInterval(countdownInterval);
+                db.ref('gameState/isTimeUp').set(true);
+                autoNextTimeout = setTimeout(() => { adminAction(); }, 5000);
+            }
+        });
+    });
+}
+
+function listenToGameUpdates() {
+    db.ref('players').on('value', (snapshot) => {
+        let players = snapshot.val() || {}; let list = Object.values(players);
+        document.getElementById("player-count").innerText = `ผู้เล่นในห้องตอนนี้: ${list.length} คน`;
+        if (currentQuestionIndex >= 0 && currentQuestionIndex < quizData.length) {
+            let responded = list.filter(p => p.answeredQuestion === currentQuestionIndex).length;
+            document.getElementById("player-response-count").innerText = `เพื่อนร่วมงานตอบแล้ว: ${responded} คน`;
+        }
+    });
+
+    db.ref('gameState/currentQuestion').on('value', (snapshot) => {
+        let qIndex = snapshot.val(); if (qIndex === null) return;
+        currentQuestionIndex = qIndex; hasAnswered = false;
+        if (qIndex === -1) { changeScreen("lobby-screen"); } 
+        else if (qIndex >= 0 && qIndex < quizData.length) { stopAllSounds(); audioQuiz.play().catch(e => {}); changeScreen("quiz-screen"); showQuestion(qIndex); } 
+        else if (qIndex >= quizData.length) { stopAllSounds(); audioWin.play().catch(e => {}); changeScreen("leaderboard-screen"); renderLeaderboard(); }
+    });
+
+    db.ref('gameState/timerValue').on('value', (snapshot) => {
+        let val = snapshot.val(); if (val !== null && document.getElementById("quiz-timer")) { document.getElementById("quiz-timer").innerText = val; }
+    });
+
+    db.ref('gameState/isTimeUp').on('value', (snapshot) => { if (snapshot.val() === true) { stopAllSounds(); forceTimeUpShowAnswer(); } });
+}
+
+function updateAdminUI(qIndex) {
+    let mainBtn = document.getElementById("admin-main-btn"); let statusText = document.getElementById("admin-status");
+    if (qIndex === -1) { statusText.innerText = "รอคนเข้าห้อง"; mainBtn.innerText = "START GAME (เริ่มเกม)"; mainBtn.style.display = "block"; document.getElementById("admin-response-count").style.display = "none"; } 
+    else if (qIndex < quizData.length) {
+        statusText.innerText = `กำลังแข่งขันข้อที่ ${qIndex + 1} (ระบบกำลังรันอัตโนมัติ)`; mainBtn.style.display = "none";
+        document.getElementById("admin-response-count").style.display = "block"; checkAnswersCompletion();
+    } else { statusText.innerText = "จบการแข่งขันแล้ว"; mainBtn.style.display = "none"; document.getElementById("admin-response-count").style.display = "none"; renderLeaderboard(); }
+}
+
+function adminAction() { db.ref('gameState/currentQuestion').transaction((current) => { if (current === null) return 0; return current + 1; }); }
+function changeScreen(screenId) { document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")); document.getElementById(screenId).classList.add("active"); }
+
+function showQuestion(index) {
+    document.getElementById("feedback").style.display = "none"; document.getElementById("wait-next-msg").style.display = "none"; document.getElementById("player-response-count").style.display = "block";
+    let q = quizData[index];
+    document.getElementById("q-number").innerText = index === 9 ? "รอบชิงรางวัล 🎁" : `ข้อที่ ${index + 1} / 10`;
+    document.getElementById("q-th").innerText = q.th; document.getElementById("q-mm").innerText = q.mm;
+    
+    let html = (index === 9) ? `
+        <button class="opt-btn opt-kai" id="btn-opt-A" onclick="checkAns('A')">❌ Kai อย่างเดียว<span class="myanmar-txt">Kai တစ်ခုတည်း</span></button>
+        <button class="opt-btn opt-zen" id="btn-opt-B" onclick="checkAns('B')">❌ Zen อย่างเดียว<span class="myanmar-txt">Zen တစ်ခုတည်း</span></button>
+        <button class="opt-btn opt-both" id="btn-opt-ABC" onclick="checkAns('ABC')">🟢 Kai + 🔵 Zen ✅<span class="myanmar-txt">Kai နှင့် Zen နှစ်ခုစလုံး</span></button>
+    ` : `
+        <button class="opt-btn opt-kai" id="btn-opt-A" onclick="checkAns('A')">🟢 A. Kai (สิ่งที่เปลี่ยน)<span class="myanmar-txt">A. Kai (ပြောင်းလဲခြင်း)</span></button>
+        <button class="opt-btn opt-zen" id="btn-opt-B" onclick="checkAns('B')">🔵 B. Zen (ผลที่ดีขึ้น)<span class="myanmar-txt">B. Zen (ပိုမိုကောင်းမွန်လာခြင်း)</span></button>
+    `;
+    document.getElementById("options-box").innerHTML = html;
+}
+
+function checkAns(selected) {
+    if (hasAnswered) return; hasAnswered = true;
+    let q = quizData[currentQuestionIndex]; let isCorrect = (q.ans === "C") ? false : (selected === q.ans);
+    if (isCorrect) { score += 10; audioCorrect.play().catch(e=>{}); db.ref('players/' + playerName).update({ score: score, answeredQuestion: currentQuestionIndex }); } 
+    else { audioIncorrect.play().catch(e=>{}); db.ref('players/' + playerName).update({ answeredQuestion: currentQuestionIndex }); }
+    document.querySelectorAll(".opt-btn").forEach(b => b.disabled = true); document.getElementById("wait-next-msg").style.display = "block";
+    checkAnswersCompletion();
+}
+
+function forceTimeUpShowAnswer() {
+    document.querySelectorAll(".opt-btn").forEach(b => b.disabled = true); document.getElementById("wait-next-msg").style.display = "none"; document.getElementById("player-response-count").style.display = "none";
+    let q = quizData[currentQuestionIndex]; let fb = document.getElementById("feedback"); fb.style.display = "block";
+    
+    if (!hasAnswered && !isAdmin && playerName !== "") { 
+        db.ref('players/' + playerName).update({ answeredQuestion: currentQuestionIndex }); 
+    }
+    
+    fb.className = `feedback-box fb-correct`;
+    let label = q.ans === "A" ? "🟢 Kai" : q.ans === "B" ? "🔵 Zen" : q.ans === "C" ? "ยังไม่ใช่ทั้งคู่" : "🟢 Kai + 🔵 Zen";
+    fb.innerHTML = `
+        <strong>⌛ หมดเวลาทำข้อนี้แล้วครับ (20 วิ) / အချိန်ပြည့်သွားပါပြီ</strong>
+        <strong>เฉลย:</strong> ${label}<br>
+        <strong>เหตุผล:</strong> ${q.exTh}<br>
+        <strong>အကြောင်းပြချက်:</strong> ${q.exMm}
+    `;
+}
+
+function renderLeaderboard() {
+    db.ref('players').once('value', (snapshot) => {
+        let list = Object.values(snapshot.val() || {}); list.sort((a, b) => b.score - a.score);
+        document.getElementById("podium-1-name").innerText = list[0] ? list[0].name : "-";
+        document.getElementById("podium-1-score").innerText = list[0] ? list[0].score + " pts" : "0 pts";
+        document.getElementById("podium-2-name").innerText = list[1] ? list[1].name : "-";
+        document.getElementById("podium-2-score").innerText = list[1] ? list[1].score + " pts" : "0 pts";
+        document.getElementById("podium-3-name").innerText = list[2] ? list[2].name : "-";
+        document.getElementById("podium-3-score").innerText = list[2] ? list[2].score + " pts" : "0 pts";
+        let tableBody = document.getElementById("full-leaderboard");
+        tableBody.innerHTML = list.map((player, idx) => `<tr><td>${idx + 1}</td><td><strong>${player.name}</strong></td><td>${player.score}</td></tr>`).join('');
+    });
+}
+
+function resetWholeGame() {
+    if (confirm("คุณมณีแน่ใจไหมคะ ว่าจะล้างคะแนนเพื่อเริ่มเล่นรอบใหม่?")) {
+        clearInterval(countdownInterval); clearTimeout(autoNextTimeout); stopAllSounds(); db.ref().remove().then(() => { location.reload(); });
+    }
+}
+</script>
+</body>
+</html>
